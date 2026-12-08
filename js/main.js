@@ -16,6 +16,7 @@
     10. [NUEVO] Aviso de "No hacemos envíos"
     11. [NUEVO] Catálogo de productos (solo en catalogo.html)
     12. [NUEVO] Menú en celular (botón ☰)
+    13. [NUEVO] Aviso de bienvenida "¿Qué estás buscando?" (solo en index.html)
 
    [AJUSTE] Este mismo archivo ahora se usa en index.html y en catalogo.html.
    Cada bloque revisa primero si su sección existe en la página
@@ -59,6 +60,30 @@
 
   // [NUEVO] Busca un elemento por su id (devuelve null si no existe en esta página).
   const byId = (id) => document.getElementById(id);
+
+  // [NUEVO] Filtro de palabras del buscador (lista en datos.js → filtroBusqueda).
+  // Devuelve true si el texto tiene groserías, contenido sexual o de mal uso.
+  // Antes de comparar: minúsculas, sin acentos y números cambiados por letras
+  // ("p3nd3jo" → "pendejo"). También se compara sin letras repetidas
+  // ("veeerga" → "verga"). Solo se revisa el INICIO de cada palabra, para no
+  // bloquear palabras normales que contengan otra adentro ("computadora").
+  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' };
+  const cleanForCheck = (text) => String(text)
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[013457@$]/g, (c) => LEET[c]);
+  const squeeze = (word) => word.replace(/(.)\1+/g, '$1'); // "veeerga" → "verga"
+  const blockedRoots = ((RIJCELL.filtroBusqueda && RIJCELL.filtroBusqueda.palabras) || [])
+    .map(cleanForCheck);
+
+  const hasBlockedWord = (text) => {
+    const words = cleanForCheck(text).split(/[^a-z]+/).filter(Boolean);
+    return words.some((word) => blockedRoots.some((root) =>
+      word.startsWith(root) ||
+      // Sin letras repetidas (solo si la raíz no queda demasiado corta, ej. "xxx")
+      (squeeze(root).length >= 3 && squeeze(word).startsWith(squeeze(root)))
+    ));
+  };
 
 
   /* =======================================================================
@@ -435,6 +460,9 @@
     const searchInput = byId('catalog-search');
     const countEl = byId('catalog-count');
     const emptyEl = byId('catalog-empty');
+    // [NUEVO] Partes del aviso "sin resultados" que cambian según lo que se buscó.
+    const emptyTitle = byId('empty-title');
+    const emptyCta = byId('empty-cta');
     const detailDialog = byId('product-detail');
 
     // Color elegido en cada tarjeta (id del producto → índice del color).
@@ -508,8 +536,10 @@
 
     // --- Pintar la lista según los filtros ---
     const renderCatalog = () => {
+      // [NUEVO] Si lo escrito tiene palabras bloqueadas, no se busca ni se repite.
+      const blocked = hasBlockedWord(filters.texto);
       const query = normalize(filters.texto);
-      const list = RIJCELL_PRODUCTOS.filter((p) =>
+      const list = blocked ? [] : RIJCELL_PRODUCTOS.filter((p) =>
         (filters.categoria === ALL || p.categoria === filters.categoria) &&
         (filters.marca === ALL || p.marca === filters.marca) &&
         (!query || normalize(`${p.nombre} ${p.modelo} ${p.marca} ${p.categoria} ${p.resumen}`).includes(query))
@@ -518,6 +548,28 @@
       catalogGrid.innerHTML = list.map(productCard).join('');
       countEl.textContent = list.length === 1 ? '1 producto' : `${list.length} productos`;
       emptyEl.hidden = list.length > 0;
+      if (!list.length) updateEmptyMessage(blocked);
+    };
+
+    // [NUEVO] Cuando no hay resultados, prepara el título y el botón de WhatsApp
+    // con lo que la persona buscó, para que solo tenga que tocar "Enviar".
+    //   · Con texto en el buscador:  "Hola Rijcell, busco: funda para Xiaomi. ¿Lo tienen?"
+    //   · Solo con filtros:          "Hola Rijcell, busco: Fundas de Apple. ¿Lo tienen?"
+    //   · Con palabras bloqueadas:   mensaje general, sin repetir lo escrito.
+    const updateEmptyMessage = (blocked) => {
+      const text = blocked ? '' : filters.texto.trim();
+      const parts = [];
+      if (filters.categoria !== ALL) parts.push(filters.categoria);
+      if (filters.marca !== ALL) parts.push(`de ${filters.marca}`);
+      const wanted = text || parts.join(' ') || 'un producto';
+
+      emptyTitle.textContent = blocked
+        ? 'Busca un producto, por ejemplo: funda, cargador o audífonos.'
+        : text
+          ? `¿Buscas "${text}"? Pregúntanos, puede estar en tienda.`
+          : '¿No lo encontraste? Puede estar en tienda.';
+      emptyCta.textContent = text ? `Preguntar por "${text}"` : 'Pregúntanos por WhatsApp';
+      emptyCta.href = whatsappUrl(`Hola Rijcell, busco: ${wanted}. ¿Lo tienen y en qué tienda?`);
     };
 
     // --- Eventos ---
@@ -562,6 +614,17 @@
       }
     });
 
+    // [NUEVO] Largo máximo del buscador (datos.js → filtroBusqueda.largoMaximo).
+    if (RIJCELL.filtroBusqueda) searchInput.maxLength = RIJCELL.filtroBusqueda.largoMaximo;
+
+    // [NUEVO] Si se llega desde el aviso de bienvenida con ?q=texto,
+    // el buscador ya aparece con ese texto.
+    const initialQuery = new URLSearchParams(location.search).get('q');
+    if (initialQuery) {
+      searchInput.value = initialQuery.slice(0, searchInput.maxLength > 0 ? searchInput.maxLength : 60);
+      filters.texto = searchInput.value;
+    }
+
     // Primera vez que se muestra la página.
     renderFilters();
     renderCatalog();
@@ -596,5 +659,86 @@
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') setMenu(false);
     });
+  }
+
+  /* =======================================================================
+     13. [NUEVO] AVISO DE BIENVENIDA "¿QUÉ ESTÁS BUSCANDO?"
+     Tarjeta pequeña con botones rápidos y un buscador. Todo su contenido
+     está en datos.js → bienvenida.
+     · Aparece una sola vez, unos segundos después de abrir la página.
+     · No aparece si la persona llegó a una sección específica (#cotiza, etc.).
+     · Si está visible el aviso de cookies, espera a que se cierre.
+     · Se cierra con la X, con Esc o al elegir una opción, y no vuelve a salir
+       (hasta que se suba "version" en datos.js).
+     · No bloquea la página: se puede seguir navegando con ella abierta.
+     ======================================================================= */
+  const welcome = byId('welcome');
+  const welcomeData = RIJCELL.bienvenida;
+  const WELCOME_KEY = 'rijcell-bienvenida';
+
+  if (welcome && welcomeData && welcomeData.activa &&
+      storage.get(WELCOME_KEY) !== String(welcomeData.version) && !location.hash) {
+
+    // Llena título, opciones y buscador desde datos.js.
+    byId('welcome-title').textContent = welcomeData.titulo;
+    byId('welcome-options').innerHTML = welcomeData.opciones.map((o) => {
+      const isWhatsapp = o.enlace === 'whatsapp';
+      const href = isWhatsapp ? whatsappUrl(o.mensaje || 'Hola Rijcell') : o.enlace;
+      const extra = isWhatsapp ? ' target="_blank" rel="noopener"' : '';
+      return `
+        <a class="welcome-option" href="${escapeHtml(href)}"${extra} data-ev="bienvenida_opcion">
+          ${serviceIcon(o.icono)}
+          <span><b>${escapeHtml(o.texto)}</b>${o.detalle ? `<small>${escapeHtml(o.detalle)}</small>` : ''}</span>
+        </a>`;
+    }).join('');
+    const welcomeInput = byId('welcome-input');
+    welcomeInput.placeholder = welcomeData.buscador;
+    if (RIJCELL.filtroBusqueda) welcomeInput.maxLength = RIJCELL.filtroBusqueda.largoMaximo;
+
+    // Cerrar: guarda que ya la vio para no volver a mostrarla.
+    const closeWelcome = () => {
+      welcome.classList.remove('is-visible');
+      document.body.classList.remove('welcome-open');
+      storage.set(WELCOME_KEY, String(welcomeData.version));
+      setTimeout(() => { welcome.hidden = true; }, 300); // Espera la animación de salida
+    };
+    const showWelcome = () => {
+      welcome.hidden = false;
+      document.body.classList.add('welcome-open');
+      requestAnimationFrame(() => welcome.classList.add('is-visible'));
+    };
+
+    byId('welcome-close').addEventListener('click', closeWelcome);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !welcome.hidden) closeWelcome();
+    });
+    // Al elegir una opción también se cierra.
+    welcome.addEventListener('click', (event) => {
+      if (event.target.closest('.welcome-option')) closeWelcome();
+    });
+
+    // Buscador: lleva al catálogo con lo escrito (?q=). Si lo escrito tiene
+    // palabras bloqueadas, abre el catálogo sin búsqueda.
+    byId('welcome-search').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const text = welcomeInput.value.trim();
+      closeWelcome();
+      location.href = text && !hasBlockedWord(text)
+        ? `catalogo.html?q=${encodeURIComponent(text)}`
+        : 'catalogo.html';
+    });
+
+    // Espera unos segundos; si el aviso de cookies está abierto, espera a que se cierre.
+    setTimeout(() => {
+      const banner = byId('cookie');
+      if (banner && banner.classList.contains('is-visible')) {
+        const watcher = new MutationObserver(() => {
+          if (!banner.classList.contains('is-visible')) { watcher.disconnect(); showWelcome(); }
+        });
+        watcher.observe(banner, { attributes: true, attributeFilter: ['class'] });
+      } else {
+        showWelcome();
+      }
+    }, (welcomeData.retrasoSegundos || 0) * 1000);
   }
 })();

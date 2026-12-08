@@ -3,6 +3,7 @@
    -------------------------------------------------------------------------
    Aquí está todo el texto que cambia con frecuencia: servicios, accesorios,
    tiendas, preguntas frecuentes y las ventanas de los botones "+".
+   [NUEVO] También el aviso de bienvenida y el filtro de palabras del buscador.
    Para editar, cambia solo el texto entre comillas. No borres las comas
    ni los corchetes.
    ========================================================================= */
@@ -173,5 +174,83 @@ const RIJCELL = {
       texto: 'Tlaquepaque Centro, en los Locales 10 y 11 frente al Parián, y Las Huertas, en Calle Capulín 209. Lunes a sábado de 10:00 a.m. a 8:00 p.m. y domingo de 10:00 a.m. a 6:00 p.m.',
       mensaje: 'Hola Rijcell, ¿qué tienda me queda más cerca?'
     }
+  },
+
+
+  /* ----- [NUEVO] Aviso de bienvenida "¿Qué estás buscando?" -----
+     Tarjeta pequeña que aparece una sola vez al abrir la página principal.
+     activa:          true = se muestra · false = no se muestra nunca
+     retrasoSegundos: cuánto espera antes de aparecer (para no interrumpir)
+     version:         súbela (1, 2, 3…) si cambias las opciones y quieres que
+                      la vean otra vez quienes ya la cerraron
+     opciones:        botones rápidos. Cada uno lleva:
+                        texto:  lo que dice el botón
+                        detalle: línea pequeña debajo (opcional)
+                        enlace: a dónde lleva (sección '#cotiza', página 'catalogo.html')
+                                o 'whatsapp' para abrir WhatsApp con "mensaje"
+                        icono:  dibujo del ícono (trazo SVG, igual que en servicios)
+     Para agregar una opción, copia un bloque { ... } y cambia sus datos. */
+  bienvenida: {
+    activa: true,
+    retrasoSegundos: 2,
+    version: 1,
+    titulo: '¿Qué estás buscando?',
+    opciones: [
+      {
+        texto: 'Reparar mi celular',
+        detalle: 'Cotiza gratis',
+        enlace: '#cotiza',
+        icono: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM10 8l3 3-2 2 3 3'
+      },
+      {
+        texto: 'Un celular nuevo',
+        detalle: 'iPhone y más marcas',
+        enlace: '#celulares',
+        icono: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2'
+      },
+      {
+        texto: 'Un seminuevo',
+        detalle: 'Desde $3,999',
+        enlace: '#seminuevos',
+        icono: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5'
+      },
+      {
+        texto: 'Accesorios',
+        detalle: 'Fundas, micas y más',
+        enlace: 'catalogo.html',
+        icono: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z'
+      }
+    ],
+    // Buscador de la tarjeta: lleva al catálogo con lo que se escribió.
+    buscador: 'Buscar en el catálogo…'
+  },
+
+
+  /* ----- [NUEVO] Filtro de palabras del buscador del catálogo -----
+     Si lo que se escribe contiene alguna de estas palabras, el buscador no
+     la repite en pantalla ni la manda en el mensaje de WhatsApp.
+     Funciona aunque se escriba con mayúsculas, acentos, letras repetidas
+     o números en lugar de letras (ej. "p3nd3jo", "veeerga").
+     Se compara el INICIO de cada palabra: 'pendej' detecta "pendejo",
+     "pendejada", etc., sin afectar palabras normales como "computadora".
+     Para agregar una palabra, escríbela en minúsculas y sin acentos.
+     No agregues palabras que también sean productos (ej. "cristal", por la
+     mica de cristal templado), porque esos productos ya no se encontrarían. */
+  filtroBusqueda: {
+    largoMaximo: 60, // Máximo de letras que se pueden escribir en el buscador
+    palabras: [
+      // Groserías comunes
+      'pendej', 'ching', 'verg', 'culer', 'cabron', 'puto', 'puta', 'putit', 'pinche',
+      'mamon', 'mamad', 'ojete', 'joto', 'maricon', 'marica', 'mierd', 'cagad', 'pedorr',
+      'idiot', 'imbecil', 'estupid', 'naco', 'zorra', 'perra', 'baboso', 'menso',
+      // Contenido sexual
+      'sexo', 'sexual', 'sexy', 'porno', 'porn', 'xxx', 'desnud', 'encuer', 'tetas', 'teta',
+      'nalga', 'pene', 'vagina', 'panocha', 'pito', 'pucha', 'coger', 'cogid', 'follar',
+      'orgasm', 'masturb', 'erotic', 'prostitut', 'escort', 'onlyfans', 'nude', 'nudes',
+      // Inglés
+      'fuck', 'shit', 'bitch', 'dick', 'pussy', 'cock', 'asshole', 'whore', 'slut',
+      // Drogas y mal uso
+      'droga', 'mota', 'marihuana', 'cocaina', 'perico', 'pistola'
+    ]
   }
 };

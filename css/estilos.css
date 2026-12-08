@@ -25,6 +25,8 @@
     21.  [NUEVO] Catálogo: "¿No encuentras lo que buscas?" (variedad y marcas)
     22.  [NUEVO] Mejoras de experiencia (menú en celular, página más corta,
               botones más fáciles de tocar)
+    23.  [NUEVO] Catálogo: aviso "sin resultados" con imagen y WhatsApp
+    24.  [NUEVO] Aviso de bienvenida "¿Qué estás buscando?"
    ========================================================================= */
 
 
@@ -1845,3 +1847,191 @@ html[data-mode="dark"] .review-card { background: #1c1c1e; }
 @media (max-width: 700px) {
   .feature:not(.feature-bateria):not(.feature-seminuevos) img { display: none; }
 }
+
+
+
+/* =========================================================================
+   23. [NUEVO] CATÁLOGO: AVISO "SIN RESULTADOS" CON IMAGEN Y WHATSAPP
+   Reutiliza la caja .catalog-empty (sección 18) y el botón .btn.
+   ========================================================================= */
+.catalog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 32px;
+  overflow: hidden;
+}
+.catalog-empty[hidden] { display: none; }
+.empty-photo {
+  width: 100%;
+  height: auto;
+  margin-bottom: 12px;
+}
+.catalog-empty h3 {
+  max-width: 30ch;
+  padding: 0 20px;
+  color: var(--ink);
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -0.02em;
+}
+.catalog-empty p {
+  max-width: 46ch;
+  padding: 0 20px;
+}
+.catalog-empty .btn {
+  margin-top: 6px;
+  max-width: calc(100% - 40px);
+  overflow-wrap: anywhere;   /* Si lo buscado es muy largo, el botón no se desborda */
+}
+
+
+
+/* =========================================================================
+   24. [NUEVO] AVISO DE BIENVENIDA "¿QUÉ ESTÁS BUSCANDO?"
+   Computadora: tarjeta flotante abajo a la izquierda (no choca con WhatsApp).
+   Celular: hoja que sube desde abajo, del ancho de la pantalla.
+   No oscurece ni bloquea la página.
+   ========================================================================= */
+.welcome {
+  position: fixed;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 40;
+  width: min(380px, calc(100vw - 40px));
+  padding: 22px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+  /* Entrada suave desde abajo */
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.welcome.is-visible {
+  opacity: 1;
+  transform: none;
+}
+.welcome-title {
+  padding-right: 40px;           /* Espacio para la X */
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Botón X para cerrar (44 px, fácil de tocar) */
+.welcome-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mute);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.welcome-close:hover { background: var(--soft); color: var(--ink); }
+
+/* Opciones rápidas: 2 columnas */
+.welcome-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.welcome-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.welcome-option:hover { background: #ebebf0; }
+.welcome-option .icon {          /* Reutiliza el ícono de los servicios */
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--red);
+  display: grid;
+  place-items: center;
+}
+.welcome-option .icon svg { width: 18px; height: 18px; }
+.welcome-option b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.welcome-option small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 12px;
+}
+
+/* Buscador: campo + botón en una línea.
+   Se anulan los estilos generales de <form> (sección 13: fondo, relleno y
+   esquinas del formulario de cotización). */
+.welcome-search {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.welcome-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.welcome-search .btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+
+/* Celular: hoja desde abajo y se oculta el botón flotante mientras está abierta */
+@media (max-width: 640px) {
+  .welcome {
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    padding: 20px 16px 16px;
+  }
+  .welcome-open .whatsapp-float { display: none; }
+}
+
+/* Sin animación si la persona la desactivó en su teléfono o computadora */
+@media (prefers-reduced-motion: reduce) {
+  .welcome { transition: none; }
+}
+
+/* Modo oscuro */
+html[data-mode="dark"] .welcome { background: #1c1c1e; border-color: #2c2c2e; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); }
+html[data-mode="dark"] .welcome-option { background: #2c2c2e; }
+html[data-mode="dark"] .welcome-option:hover { background: #3a3a3c; }
+html[data-mode="dark"] .welcome-option .icon { background: #1c1c1e; }
+html[data-mode="dark"] .welcome-close:hover { background: #2c2c2e; }
+html[data-mode="dark"] .welcome-search input { background: #000000; border-color: #2c2c2e; }

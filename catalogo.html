@@ -147,7 +147,15 @@
     <section class="band soft">
       <div class="wrap">
         <div class="catalog-grid" id="catalog-grid"></div>
-        <p class="catalog-empty" id="catalog-empty" hidden>No encontramos productos con esos filtros. Prueba con otra categoría o escríbenos por WhatsApp.</p>
+        <!-- [AJUSTE] Aviso cuando no hay resultados: ahora muestra una imagen y un
+             botón de WhatsApp que lleva lo que la persona buscó en el mensaje.
+             El título, el texto del botón y el mensaje se llenan en main.js (sección 11). -->
+        <div class="catalog-empty" id="catalog-empty" hidden>
+          <img class="empty-photo" src="img/catalogo-sin-resultados.webp" width="1400" height="788" alt="Celulares, fundas, micas, cargadores, audífonos y smartwatches de Rijcell" loading="lazy">
+          <h3 id="empty-title">¿No lo encontraste? Puede estar en tienda.</h3>
+          <p>No todo está en el catálogo. Escríbenos y te decimos si lo tenemos y en cuál tienda.</p>
+          <a class="btn" id="empty-cta" href="#" target="_blank" rel="noopener" data-ev="whatsapp_sin_resultados">Pregúntanos por WhatsApp</a>
+        </div>
       </div>
     </section>
 

@@ -260,7 +260,7 @@ const RIJCELL_PRODUCTOS = [
       'Asistente de voz, control de música y de la cámara del celular',
       'Más de 100 carátulas; puedes poner tu propia foto',
       'Compatible con iPhone (iOS 9 o más reciente) y Android (4.4 o más reciente) con la app CO-FIT',
-      'Incluye: reloj, cable de carga magnético, 3 correas y manual'
+      'Incluye: reloj, cable de carga magnético y manual' // [AJUSTE] sin correas extra
     ],
     foto: 'img/productos/smartwatch-gtide-power-negro.webp',
     colores: [
@@ -292,7 +292,7 @@ const RIJCELL_PRODUCTOS = [
       'Control de música y de la cámara, linterna, alarma y clima',
       'Más de 100 carátulas; puedes poner tu propia foto',
       'Compatible con iPhone y Android',
-      'Incluye: reloj, cable de carga, 2 correas, manual y pulsera de regalo'
+      'Incluye: reloj, cable de carga y manual' // [AJUSTE] sin correas ni regalo
     ],
     foto: 'img/productos/smartwatch-gtide-q1.webp',
     colores: [
@@ -309,7 +309,7 @@ const RIJCELL_PRODUCTOS = [
     marca: 'G-Tide',
     nombre: 'Smartwatch G-Tide Elegance',
     modelo: 'ELEGANCE',
-    resumen: 'Pantalla AMOLED, marco de aluminio y NFC. Viene con regalo.',
+    resumen: 'Pantalla AMOLED, marco de aluminio y NFC.', // [AJUSTE] sin regalo
     destacados: [
       'Pantalla AMOLED de 1.75"',
       'Marco de aluminio',
@@ -326,7 +326,7 @@ const RIJCELL_PRODUCTOS = [
       'Ritmo cardiaco y registro de ciclo menstrual (datos de referencia, no de uso médico)',
       'Asistente de voz, linterna, alarmas, cronómetro y minijuegos',
       'Compatible con iPhone y Android',
-      'Incluye: reloj, cargador, 2 correas, 2 pulseras, espejo de maquillaje con estuche y manual'
+      'Incluye: reloj, cargador y manual' // [AJUSTE] sin correas, pulseras ni espejo
     ],
     foto: 'img/productos/smartwatch-gtide-elegance-rosa.webp',
     colores: [

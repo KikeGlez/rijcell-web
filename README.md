@@ -77,6 +77,8 @@ Todas las rutas del sitio son relativas, así que funciona igual en un subdirect
 | Tiendas, direcciones, horarios y mapas  | `js/datos.js` → `tiendas`                                      |
 | Preguntas frecuentes                    | `js/datos.js` → `preguntas`                                    |
 | Textos de las ventanas "+"              | `js/datos.js` → `masInformacion`                               |
+| Aviso de bienvenida (opciones, retraso) | `js/datos.js` → `bienvenida` (`activa: false` para apagarlo)   |
+| Palabras bloqueadas del buscador        | `js/datos.js` → `filtroBusqueda.palabras`                      |
 | Productos del catálogo                  | `js/productos.js` → `RIJCELL_PRODUCTOS`                        |
 | Categorías del catálogo                 | `js/productos.js` → `RIJCELL_CATEGORIAS`                       |
 | Colores de la marca                     | `css/estilos.css` → sección 1                                  |

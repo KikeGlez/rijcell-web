@@ -396,7 +396,8 @@
             <h2>¿Ya nos visitaste? Cuéntale a otros cómo te fue.</h2>
             <p class="mute">Tu reseña en Google ayuda a que más personas confíen en Rijcell.</p>
           </div>
-          <a class="btn" href="https://www.google.com/maps/place/RIJCELL/@20.639351,-103.3111489,17z" data-ev="cta_resena">Déjanos tu reseña</a>
+          <!-- [AJUSTE] Enlace de Google que envió el cliente para dejar reseña -->
+          <a class="btn" href="https://share.google/qCKMWcai27BOl8nWN" target="_blank" rel="noopener" data-ev="cta_resena">Déjanos tu reseña</a>
         </div>
       </div>
     </section>
@@ -549,6 +550,24 @@
   <!-- =================================================================
        ELEMENTOS FLOTANTES Y VENTANAS
        ================================================================= -->
+
+  <!-- [NUEVO] Aviso de bienvenida "¿Qué estás buscando?"
+       Tarjeta pequeña que aparece una sola vez. Su contenido (título, opciones
+       y texto del buscador) se llena desde js/datos.js → bienvenida, y su
+       funcionamiento está en js/main.js, sección 13.
+       No es una ventana que bloquee: se puede seguir usando la página. -->
+  <aside class="welcome" id="welcome" aria-labelledby="welcome-title" hidden>
+    <button class="welcome-close" id="welcome-close" type="button" aria-label="Cerrar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <p class="welcome-title" id="welcome-title">¿Qué estás buscando?</p>
+    <div class="welcome-options" id="welcome-options"></div>
+    <form class="welcome-search" id="welcome-search" role="search">
+      <label class="sr-label" for="welcome-input">Buscar en el catálogo</label>
+      <input id="welcome-input" type="search" autocomplete="off">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
+  </aside>
 
   <!-- Botón flotante de WhatsApp con el león -->
   <a class="whatsapp-float wa" href="#" data-msg="Hola Rijcell, quiero información." data-ev="whatsapp_flotante" aria-label="Escríbenos por WhatsApp">
