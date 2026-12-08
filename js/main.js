@@ -1,0 +1,600 @@
+/* =========================================================================
+   RIJCELL · Funcionamiento del sitio
+   -------------------------------------------------------------------------
+   Este archivo no tiene texto para editar: el contenido está en js/datos.js.
+
+   Índice:
+     1. Herramientas generales
+     2. Medición con Google Analytics (opcional, con permiso de cookies)
+     3. Contenido generado desde datos.js (servicios, tiendas, preguntas, accesorios)
+     4. Enlaces de WhatsApp
+     5. Logo animado del encabezado
+     6. Modo oscuro
+     7. Carrusel de accesorios
+     8. Ventanas emergentes ("+" y aviso de privacidad)
+     9. Formulario de cotización
+    10. [NUEVO] Aviso de "No hacemos envíos"
+    11. [NUEVO] Catálogo de productos (solo en catalogo.html)
+    12. [NUEVO] Menú en celular (botón ☰)
+
+   [AJUSTE] Este mismo archivo ahora se usa en index.html y en catalogo.html.
+   Cada bloque revisa primero si su sección existe en la página
+   ("if (elemento)") para no fallar en la página que no la tiene.
+   ========================================================================= */
+
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+
+
+  /* =======================================================================
+     1. HERRAMIENTAS GENERALES
+     ======================================================================= */
+
+  // Convierte texto en texto seguro para insertarlo en HTML.
+  const escapeHtml = (text) =>
+    String(text).replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+
+  // Arma el enlace de WhatsApp con un mensaje ya escrito.
+  const whatsappUrl = (message) =>
+    `https://wa.me/${RIJCELL.whatsapp}?text=${encodeURIComponent(message)}`;
+
+  // Lee y guarda preferencias del visitante (modo oscuro, cookies).
+  // Algunos navegadores bloquean el almacenamiento; por eso el try/catch.
+  const storage = {
+    get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* sin almacenamiento */ } }
+  };
+
+  // Abre y cierra ventanas <dialog> con respaldo para navegadores antiguos.
+  const openDialog = (dialog) => {
+    try { dialog.showModal(); } catch (e) { dialog.setAttribute('open', ''); }
+  };
+  const closeDialog = (dialog) => {
+    if (dialog.close) dialog.close(); else dialog.removeAttribute('open');
+  };
+
+  // [NUEVO] Busca un elemento por su id (devuelve null si no existe en esta página).
+  const byId = (id) => document.getElementById(id);
+
+
+  /* =======================================================================
+     2. GOOGLE ANALYTICS
+     Solo se carga si hay un ID en datos.js y el visitante acepta cookies.
+     Eventos que se miden (aparecen en Analytics con estos nombres):
+       whatsapp_*            clic en cualquier botón de WhatsApp
+       cta_*                 clic en botones de "Cotiza" y similares
+       como_llegar           clic en "Cómo llegar" de una tienda
+       cotizacion_enviada    formulario de cotización enviado
+       mas_info              clic en un botón "+"
+       logo_click            clic en el logo
+       modo_dark / modo_light cambio de modo
+       [NUEVO] whatsapp_producto    "Cotizar por WhatsApp" de un producto del catálogo
+       [NUEVO] ver_especificaciones "Ver especificaciones" de un producto
+       [NUEVO] filtro_catalogo      uso de los filtros del catálogo
+     ======================================================================= */
+
+  // Envía un evento a Analytics (si está activo).
+  const track = (eventName, params = {}) => {
+    try { if (window.gtag) window.gtag('event', eventName, params); } catch (e) { /* sin Analytics */ }
+  };
+
+  const loadAnalytics = () => {
+    const id = RIJCELL.googleAnalyticsId;
+    if (!id || window.gtag) return;
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+    document.head.appendChild(script);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id);
+  };
+
+  const cookieBanner = byId('cookie');
+  const COOKIE_KEY = 'rijcell-cookies'; // 'si' o 'no'
+
+  if (cookieBanner) { // [AJUSTE] solo si la página tiene el aviso de cookies
+    if (RIJCELL.googleAnalyticsId) {
+      const consent = storage.get(COOKIE_KEY);
+      if (consent === 'si') loadAnalytics();
+      else if (consent !== 'no') cookieBanner.classList.add('is-visible');
+    }
+
+    byId('cookie-yes').addEventListener('click', () => {
+      storage.set(COOKIE_KEY, 'si');
+      cookieBanner.classList.remove('is-visible');
+      loadAnalytics();
+    });
+    byId('cookie-no').addEventListener('click', () => {
+      storage.set(COOKIE_KEY, 'no');
+      cookieBanner.classList.remove('is-visible');
+    });
+  }
+
+  // Cualquier elemento con data-ev="nombre" envía ese evento al tocarlo.
+  document.addEventListener('click', (event) => {
+    const el = event.target.closest('[data-ev]');
+    if (el) track(el.dataset.ev, { link_url: el.href || '' });
+  });
+
+
+  /* =======================================================================
+     3. CONTENIDO GENERADO DESDE datos.js
+     ======================================================================= */
+
+  // --- Servicios de reparación ---
+  const serviceIcon = (path) =>
+    `<span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${escapeHtml(path)}"/></svg></span>`;
+
+  const servicesEl = byId('services');
+  if (servicesEl) { // [AJUSTE] solo en la página principal
+    servicesEl.innerHTML = RIJCELL.servicios.map((s) => {
+      const name = s.titulo.replace(/[¿?]/g, '');
+      // [AJUSTE] El botón ahora dice "Cotizar por WhatsApp" (antes "Cotizar").
+      // [AJUSTE] En celular se oculta "por WhatsApp" (.more-extra) para que quepa en 2 columnas.
+      return `
+        <div class="card">
+          ${serviceIcon(s.icono)}
+          <h3>${escapeHtml(s.titulo)}</h3>
+          <p>${escapeHtml(s.descripcion)}</p>
+          <a class="more wa" href="#" data-msg="Hola Rijcell, quiero cotizar: ${escapeHtml(name)}." data-ev="whatsapp_servicio">Cotizar<span class="more-extra"> por WhatsApp</span> ›</a>
+        </div>`;
+    }).join('');
+  }
+
+  // --- Tiendas (con mapa ilustrado decorativo) ---
+  const storeMap = `
+    <svg viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="360" height="170" fill="var(--soft)"/>
+      <g stroke="var(--line)" stroke-width="10" fill="none">
+        <path d="M-10 120 L380 60"/><path d="M80 -10 L130 190"/><path d="M240 -10 L210 190"/>
+      </g>
+      <g stroke="var(--line)" stroke-width="4" fill="none">
+        <path d="M-10 30 L380 150"/><path d="M300 -10 L340 190"/>
+      </g>
+      <g transform="translate(180 84)">
+        <circle r="26" fill="var(--red)" opacity=".15"/>
+        <path d="M0 12 C-12 -2 -14 -8 -14 -14 a14 14 0 0 1 28 0 c0 6 -2 12 -14 26z" fill="var(--red)" transform="translate(0 -10)"/>
+        <circle cy="-24" r="5" fill="#fff"/>
+      </g>
+    </svg>`;
+
+  const storesEl = byId('stores');
+  if (storesEl) { // [AJUSTE] solo si la página tiene la sección de tiendas
+    storesEl.innerHTML = RIJCELL.tiendas.map((t) => `
+      <article class="store">
+        <div class="store-map">${storeMap}</div>
+        <div class="store-body">
+          <h3>${escapeHtml(t.nombre)}</h3>
+          <p class="mute">${escapeHtml(t.direccion)}</p>
+          <p class="mute small">${escapeHtml(t.horario)}</p>
+          <a class="btn" href="${escapeHtml(t.comoLlegar)}" data-ev="como_llegar">Cómo llegar</a>
+        </div>
+      </article>`).join('');
+  }
+
+  // --- Preguntas frecuentes ---
+  const faqsEl = byId('faqs');
+  if (faqsEl) { // [AJUSTE] solo en la página principal
+    faqsEl.innerHTML = RIJCELL.preguntas.map((q) => `
+      <details>
+        <summary>${escapeHtml(q.pregunta)}</summary>
+        <p>${escapeHtml(q.respuesta)}</p>
+      </details>`).join('');
+  }
+
+  // --- Accesorios (tarjetas del carrusel) ---
+  const carousel = byId('carousel');
+  if (carousel) { // [AJUSTE] solo en la página principal
+    carousel.innerHTML = RIJCELL.accesorios.map((a) => {
+      const picture = a.foto
+        ? `<img class="photo" src="${escapeHtml(a.foto)}" alt="${escapeHtml(a.titulo)}" loading="lazy">`
+        : `<div class="photo">Foto de ${escapeHtml(a.titulo.toLowerCase())}</div>`;
+      return `
+        <article class="carousel-card">
+          <h3>${escapeHtml(a.titulo)}</h3>
+          <p>${escapeHtml(a.descripcion)}</p>
+          ${picture}
+          <a class="plus wa" href="#" data-msg="Hola Rijcell, me interesan: ${escapeHtml(a.titulo)}." data-ev="whatsapp_accesorio" aria-label="Preguntar por ${escapeHtml(a.titulo)}">+</a>
+        </article>`;
+    }).join('');
+  }
+
+
+  /* =======================================================================
+     4. ENLACES DE WHATSAPP
+     Todo elemento con la clase "wa" abre WhatsApp con el mensaje de su
+     atributo data-msg. Así se sabe desde qué parte de la página escribió
+     el cliente.
+     ======================================================================= */
+  document.querySelectorAll('.wa').forEach((link) => {
+    link.href = whatsappUrl(link.dataset.msg || 'Hola Rijcell');
+  });
+
+  // Todos los enlaces a otros sitios se abren en una pestaña nueva.
+  document.querySelectorAll('a[href^="https://"]').forEach((link) => {
+    link.target = '_blank';
+    link.rel = 'noopener';
+  });
+
+
+  /* =======================================================================
+     5. LOGO ANIMADO DEL ENCABEZADO
+     - Al abrir la página se reproduce la animación una vez (unos 4.5 s)
+       y después queda el logo normal.
+     - Al tocar el logo se repite la animación y la página sube al inicio
+       (eso último lo hace el enlace href="#inicio").
+     - Si el visitante tiene desactivadas las animaciones en su sistema,
+       se muestra directo el logo normal.
+     ======================================================================= */
+  const logoWrap = byId('logo-wrap');
+  const logoAnim = byId('logo-anim');
+  const LOGO_ANIM_MS = 4500;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let logoTimer = 0;
+
+  const stopLogo = () => {
+    clearTimeout(logoTimer);
+    if (logoWrap) logoWrap.classList.remove('is-playing');
+  };
+
+  const playLogo = () => {
+    if (reduceMotion || !logoWrap || !logoAnim) return;
+    stopLogo();
+    // Versión con letras negras (modo claro) o blancas (modo oscuro).
+    const version = root.dataset.mode === 'dark' ? 'oscuro' : 'claro';
+    logoAnim.onload = () => {
+      logoWrap.classList.add('is-playing');
+      logoTimer = setTimeout(stopLogo, LOGO_ANIM_MS);
+    };
+    // El parámetro ?r= obliga al navegador a reiniciar la animación.
+    logoAnim.src = `img/logo-anim-${version}.webp?r=${Date.now()}`;
+  };
+
+  const brandLink = byId('brand');
+  if (brandLink) {
+    brandLink.addEventListener('click', () => {
+      playLogo();
+      track('logo_click');
+    });
+  }
+
+
+  /* =======================================================================
+     6. MODO OSCURO
+     El sitio abre siempre en modo claro (como la marca). El botón de la
+     luna cambia a modo oscuro y se recuerda la elección del visitante.
+     ======================================================================= */
+  const modeButton = byId('mode-toggle');
+  const MODE_KEY = 'rijcell-modo'; // 'dark' o 'light'
+
+  const setMode = (mode) => {
+    root.dataset.mode = mode;
+    if (!modeButton) return;
+    const isDark = mode === 'dark';
+    modeButton.setAttribute('aria-pressed', String(isDark));
+    modeButton.setAttribute('aria-label', isDark ? 'Activar modo claro' : 'Activar modo oscuro');
+  };
+
+  setMode(storage.get(MODE_KEY) === 'dark' ? 'dark' : 'light');
+  playLogo(); // Se llama después de fijar el modo para usar la versión correcta.
+
+  if (modeButton) {
+    modeButton.addEventListener('click', () => {
+      const next = root.dataset.mode === 'dark' ? 'light' : 'dark';
+      root.classList.add('is-switching');            // activa la transición suave
+      setMode(next);
+      stopLogo();                                    // muestra el logo normal del nuevo modo
+      setTimeout(() => root.classList.remove('is-switching'), 400);
+      storage.set(MODE_KEY, next);
+      track(`modo_${next}`);
+    });
+  }
+
+
+  /* =======================================================================
+     7. CARRUSEL DE ACCESORIOS
+     Se mueve con las flechas, deslizando el dedo o con el teclado.
+     ======================================================================= */
+  if (carousel) { // [AJUSTE] solo en la página principal
+    const scrollCarousel = (direction) => {
+      const card = carousel.querySelector('.carousel-card');
+      if (!card) return;
+      carousel.scrollBy({ left: direction * (card.offsetWidth + 16), behavior: 'smooth' });
+    };
+
+    byId('carousel-prev').addEventListener('click', () => scrollCarousel(-1));
+    byId('carousel-next').addEventListener('click', () => scrollCarousel(1));
+    carousel.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') { event.preventDefault(); scrollCarousel(1); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); scrollCarousel(-1); }
+    });
+  }
+
+
+  /* =======================================================================
+     8. VENTANAS EMERGENTES
+     ======================================================================= */
+
+  // --- Botones "+" de "Solo en Rijcell" ---
+  const moreDialog = byId('more');
+  if (moreDialog) { // [AJUSTE] solo en la página principal
+    const moreTitle = byId('more-title');
+    const moreText = byId('more-text');
+    const moreCta = byId('more-cta');
+
+    document.querySelectorAll('[data-more]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const info = RIJCELL.masInformacion[button.dataset.more];
+        if (!info) return;
+        moreTitle.textContent = info.titulo;
+        moreText.textContent = info.texto;
+        moreCta.href = whatsappUrl(info.mensaje);
+        openDialog(moreDialog);
+        track('mas_info', { tema: info.titulo });
+      });
+    });
+  }
+
+  // --- Aviso de privacidad ---
+  const privacyDialog = byId('privacy');
+  if (privacyDialog) {
+    document.querySelectorAll('[data-open="privacy"]').forEach((button) => {
+      button.addEventListener('click', () => openDialog(privacyDialog));
+    });
+  }
+
+  // Botones "Cerrar" / "Entendido" de cualquier ventana.
+  document.querySelectorAll('dialog [data-close]').forEach((button) => {
+    button.addEventListener('click', () => closeDialog(button.closest('dialog')));
+  });
+
+
+  /* =======================================================================
+     9. FORMULARIO DE COTIZACIÓN
+     No envía datos a ningún servidor: arma un mensaje y abre WhatsApp
+     para que el cliente lo mande directo a la tienda.
+     ======================================================================= */
+  const form = byId('quote-form');
+  if (form) { // [AJUSTE] solo en la página principal
+    const formError = byId('quote-error');
+    const formDone = byId('quote-done');
+    const fieldValue = (id) => byId(id).value.trim();
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      // Validación: nombre, modelo y aceptar el aviso de privacidad.
+      if (!fieldValue('q-name') || !fieldValue('q-model')) {
+        formError.textContent = 'Escribe tu nombre y el modelo de tu celular.';
+        return;
+      }
+      if (!byId('q-privacy').checked) {
+        formError.textContent = 'Acepta el aviso de privacidad para continuar.';
+        return;
+      }
+      formError.textContent = '';
+
+      // Mensaje que llegará al WhatsApp de la tienda.
+      const lines = [
+        'Hola Rijcell, quiero cotizar una reparación.',
+        `Nombre: ${fieldValue('q-name')}`,
+        `Celular: ${fieldValue('q-model')}`,
+        `Falla: ${fieldValue('q-issue')}`,
+        `Tienda: ${fieldValue('q-store')}`
+      ];
+      if (fieldValue('q-details')) lines.push(`Detalles: ${fieldValue('q-details')}`);
+      const url = whatsappUrl(lines.join('\n'));
+
+      track('cotizacion_enviada', { falla: fieldValue('q-issue'), tienda: fieldValue('q-store') });
+
+      // Botón de respaldo por si el navegador no abre WhatsApp solo.
+      formDone.innerHTML = `Tu mensaje está listo. <a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener">Abrir WhatsApp y enviar</a>`;
+      formDone.classList.add('is-visible');
+
+      try { window.open(url, '_blank', 'noopener'); } catch (e) { /* se usa el botón de respaldo */ }
+    });
+  }
+
+
+  /* =======================================================================
+     10. [NUEVO] AVISO DE "NO HACEMOS ENVÍOS"
+     Todo elemento con data-aviso="corto" o data-aviso="completo" recibe
+     el texto que está en datos.js → avisoEnvios. Así el aviso se cambia
+     en un solo lugar y se actualiza en toda la página.
+     ======================================================================= */
+  if (RIJCELL.avisoEnvios) {
+    document.querySelectorAll('[data-aviso]').forEach((el) => {
+      const text = RIJCELL.avisoEnvios[el.dataset.aviso];
+      if (text) el.textContent = text;
+    });
+  }
+
+
+  /* =======================================================================
+     11. [NUEVO] CATÁLOGO DE PRODUCTOS (solo en catalogo.html)
+     Lee los productos de js/productos.js y arma:
+       - los filtros por categoría y por marca, y el buscador
+       - una tarjeta por producto, con foto, datos clave, colores,
+         botón "Cotizar por WhatsApp" y botón "Ver especificaciones"
+     El mensaje de WhatsApp incluye el nombre, el modelo y el color elegido.
+     ======================================================================= */
+  const catalogGrid = byId('catalog-grid');
+
+  if (catalogGrid && typeof RIJCELL_PRODUCTOS !== 'undefined') {
+    const ALL = 'Todos';
+    const filters = { categoria: ALL, marca: ALL, texto: '' }; // Filtros activos
+
+    const categoryBox = byId('filter-category');
+    const brandBox = byId('filter-brand');
+    const searchInput = byId('catalog-search');
+    const countEl = byId('catalog-count');
+    const emptyEl = byId('catalog-empty');
+    const detailDialog = byId('product-detail');
+
+    // Color elegido en cada tarjeta (id del producto → índice del color).
+    const chosenColor = {};
+
+    // Texto que se escribe solo en WhatsApp para un producto.
+    const productMessage = (p) => {
+      const color = p.colores && p.colores[chosenColor[p.id] || 0];
+      const model = p.modelo ? ` (${p.modelo})` : '';
+      const colorText = color ? `, color ${color.nombre}` : '';
+      return `Hola Rijcell, quiero cotizar: ${p.nombre}${model}${colorText}. ¿Qué precio tiene y en qué tienda lo encuentro?`;
+    };
+
+    // Busca sin importar mayúsculas ni acentos ("audifonos" encuentra "Audífonos").
+    const normalize = (text) =>
+      String(text).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+    // --- Botones de filtro (píldoras) ---
+    const chip = (group, value, active) =>
+      `<button type="button" class="chip${active ? ' is-active' : ''}" data-group="${group}" data-value="${escapeHtml(value)}" aria-pressed="${active}">${escapeHtml(value)}</button>`;
+
+    // [AJUSTE] Solo marcas escritas: los productos sin marca no crean un filtro vacío.
+    const brands = [...new Set(RIJCELL_PRODUCTOS.map((p) => p.marca).filter(Boolean))].sort();
+
+    const renderFilters = () => {
+      categoryBox.innerHTML = [ALL, ...RIJCELL_CATEGORIAS]
+        .map((c) => chip('categoria', c, filters.categoria === c)).join('');
+      brandBox.innerHTML = [ALL, ...brands]
+        .map((b) => chip('marca', b, filters.marca === b)).join('');
+    };
+
+    // --- Tarjeta de un producto ---
+    // [AJUSTE] Si el producto no tiene marca, en su lugar se muestra la categoría.
+    const productCard = (p) => {
+      const colorIndex = chosenColor[p.id] || 0;
+      const color = p.colores && p.colores[colorIndex];
+      const photo = (color && color.foto) || p.foto;
+
+      const swatches = p.colores ? `
+        <div class="product-colors">
+          <p class="product-color-name">Color: <b>${escapeHtml(color.nombre)}</b></p>
+          <div class="swatches" role="group" aria-label="Colores disponibles">
+            ${p.colores.map((c, i) => `
+              <button type="button" class="swatch${i === colorIndex ? ' is-active' : ''}" style="--swatch:${escapeHtml(c.muestra)}"
+                data-product="${escapeHtml(p.id)}" data-color="${i}" aria-label="${escapeHtml(c.nombre)}" aria-pressed="${i === colorIndex}" title="${escapeHtml(c.nombre)}"></button>`).join('')}
+          </div>
+        </div>` : '';
+
+      return `
+        <article class="product-card" id="producto-${escapeHtml(p.id)}">
+          <div class="product-photo">
+            ${p.nuevo ? '<span class="tag">Nuevo</span>' : ''}
+            <img src="${escapeHtml(photo)}" alt="${escapeHtml(p.nombre)}${color ? ' color ' + escapeHtml(color.nombre) : ''}" width="800" height="800" loading="lazy">
+          </div>
+          <div class="product-body">
+            <p class="product-brand">${escapeHtml(p.marca || p.categoria)}${p.modelo ? ' · ' + escapeHtml(p.modelo) : ''}</p>
+            <h3>${escapeHtml(p.nombre)}</h3>
+            <p class="product-summary">${escapeHtml(p.resumen)}</p>
+            <ul class="product-highlights">
+              ${p.destacados.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
+            </ul>
+            ${swatches}
+            <div class="product-actions">
+              <a class="btn" href="${escapeHtml(whatsappUrl(productMessage(p)))}" target="_blank" rel="noopener" data-ev="whatsapp_producto">Cotizar por WhatsApp</a>
+              <button type="button" class="btn ghost" data-detail="${escapeHtml(p.id)}">Ver especificaciones ›</button>
+            </div>
+            <p class="product-shipping">${escapeHtml(RIJCELL.avisoEnvios ? RIJCELL.avisoEnvios.corto : 'Solo venta en tienda.')}</p>
+          </div>
+        </article>`;
+    };
+
+    // --- Pintar la lista según los filtros ---
+    const renderCatalog = () => {
+      const query = normalize(filters.texto);
+      const list = RIJCELL_PRODUCTOS.filter((p) =>
+        (filters.categoria === ALL || p.categoria === filters.categoria) &&
+        (filters.marca === ALL || p.marca === filters.marca) &&
+        (!query || normalize(`${p.nombre} ${p.modelo} ${p.marca} ${p.categoria} ${p.resumen}`).includes(query))
+      );
+
+      catalogGrid.innerHTML = list.map(productCard).join('');
+      countEl.textContent = list.length === 1 ? '1 producto' : `${list.length} productos`;
+      emptyEl.hidden = list.length > 0;
+    };
+
+    // --- Eventos ---
+    // Clic en un filtro de categoría o marca.
+    document.querySelectorAll('.filter-chips').forEach((box) => {
+      box.addEventListener('click', (event) => {
+        const button = event.target.closest('.chip');
+        if (!button) return;
+        filters[button.dataset.group] = button.dataset.value;
+        renderFilters();
+        renderCatalog();
+        track('filtro_catalogo', { [button.dataset.group]: button.dataset.value });
+      });
+    });
+
+    // Escribir en el buscador.
+    searchInput.addEventListener('input', () => {
+      filters.texto = searchInput.value;
+      renderCatalog();
+    });
+
+    // Dentro de las tarjetas: elegir color o abrir especificaciones.
+    catalogGrid.addEventListener('click', (event) => {
+      const swatch = event.target.closest('.swatch');
+      if (swatch) {
+        chosenColor[swatch.dataset.product] = Number(swatch.dataset.color);
+        const product = RIJCELL_PRODUCTOS.find((p) => p.id === swatch.dataset.product);
+        const oldCard = byId(`producto-${product.id}`);
+        oldCard.outerHTML = productCard(product); // Vuelve a pintar solo esa tarjeta
+        return;
+      }
+
+      const detailButton = event.target.closest('[data-detail]');
+      if (detailButton) {
+        const product = RIJCELL_PRODUCTOS.find((p) => p.id === detailButton.dataset.detail);
+        byId('detail-title').textContent = product.nombre;
+        byId('detail-model').textContent = `${product.marca || product.categoria}${product.modelo ? ' · Modelo ' + product.modelo : ''}`;
+        byId('detail-specs').innerHTML = product.especificaciones.map((s) => `<li>${escapeHtml(s)}</li>`).join('');
+        byId('detail-cta').href = whatsappUrl(productMessage(product));
+        openDialog(detailDialog);
+        track('ver_especificaciones', { producto: product.nombre });
+      }
+    });
+
+    // Primera vez que se muestra la página.
+    renderFilters();
+    renderCatalog();
+  }
+
+  /* =======================================================================
+     12. [NUEVO] MENÚ EN CELULAR (BOTÓN ☰)
+     En pantallas chicas el menú se oculta y aparece el botón ☰.
+     Al tocarlo se abre un panel debajo del encabezado con las secciones.
+     Se cierra al elegir una sección, al tocar de nuevo el botón o con Esc.
+     ======================================================================= */
+  const menuToggle = byId('menu-toggle');
+  const siteHeader = document.querySelector('header');
+  if (menuToggle && siteHeader) {
+    // Abre o cierra el menú y actualiza el texto para lectores de pantalla.
+    const setMenu = (open) => {
+      siteHeader.classList.toggle('is-menu-open', open);
+      menuToggle.setAttribute('aria-expanded', String(open));
+      menuToggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    };
+
+    menuToggle.addEventListener('click', () => {
+      setMenu(!siteHeader.classList.contains('is-menu-open'));
+    });
+
+    // Al elegir una sección, el menú se cierra solo.
+    byId('main-nav').addEventListener('click', (event) => {
+      if (event.target.closest('a')) setMenu(false);
+    });
+
+    // La tecla Esc también lo cierra.
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setMenu(false);
+    });
+  }
+})();

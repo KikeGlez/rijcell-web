@@ -1,0 +1,3 @@
+# Permite que Google y otros buscadores lean todo el sitio
+User-agent: *
+Allow: /
