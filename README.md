@@ -65,6 +65,14 @@ Todas las rutas del sitio son relativas, así que funciona igual en un subdirect
 
 ---
 
+## Importante al actualizar
+
+Cada vez que cambies `css/estilos.css` o algún archivo de `js/`, sube el número
+`?v=` en **index.html** y **catalogo.html** (por ejemplo `?v=20261214` → `?v=20261220`).
+Así los navegadores descargan la versión nueva y no usan una copia vieja guardada.
+Si no se cambia, algunas personas pueden ver la página "a medias" (textos nuevos
+con estilos o funciones viejas).
+
 ## Cambios comunes
 
 | Quiero cambiar…                         | Dónde                                                          |
