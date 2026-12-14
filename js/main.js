@@ -17,6 +17,7 @@
     11. [NUEVO] Catálogo de productos (solo en catalogo.html)
     12. [NUEVO] Menú en celular (botón ☰)
     13. [NUEVO] Aviso de bienvenida "¿Qué estás buscando?" (solo en index.html)
+    14. [NUEVO] Formulario "¿Quieres vender o cambiar tu iPhone?" (solo en index.html)
 
    [AJUSTE] Este mismo archivo ahora se usa en index.html y en catalogo.html.
    Cada bloque revisa primero si su sección existe en la página
@@ -665,19 +666,40 @@
      13. [NUEVO] AVISO DE BIENVENIDA "¿QUÉ ESTÁS BUSCANDO?"
      Tarjeta pequeña con botones rápidos y un buscador. Todo su contenido
      está en datos.js → bienvenida.
-     · Aparece una sola vez, unos segundos después de abrir la página.
+     · Aparece unos segundos después de abrir la página.
+       [AJUSTE] Cada cuándo sale se elige en datos.js → bienvenida.mostrar
+       ('visita', 'siempre' o 'una-vez'). Antes salía una sola vez para siempre.
      · No aparece si la persona llegó a una sección específica (#cotiza, etc.).
      · Si está visible el aviso de cookies, espera a que se cierre.
-     · Se cierra con la X, con Esc o al elegir una opción, y no vuelve a salir
-       (hasta que se suba "version" en datos.js).
+     · Se cierra con la X, con Esc o al elegir una opción.
      · No bloquea la página: se puede seguir navegando con ella abierta.
      ======================================================================= */
   const welcome = byId('welcome');
   const welcomeData = RIJCELL.bienvenida;
   const WELCOME_KEY = 'rijcell-bienvenida';
 
+  // [NUEVO] Dónde se recuerda que ya se cerró, según datos.js → bienvenida.mostrar:
+  //   'visita'  → sessionStorage: se olvida al cerrar el navegador o la pestaña
+  //   'una-vez' → localStorage: se recuerda para siempre (hasta subir "version")
+  //   'siempre' → no se recuerda
+  const welcomeMode = (welcomeData && welcomeData.mostrar) || 'visita';
+  const welcomeMemory = {
+    get() {
+      try {
+        if (welcomeMode === 'siempre') return null;
+        return (welcomeMode === 'una-vez' ? localStorage : sessionStorage).getItem(WELCOME_KEY);
+      } catch (e) { return null; }
+    },
+    set(value) {
+      try {
+        if (welcomeMode === 'siempre') return;
+        (welcomeMode === 'una-vez' ? localStorage : sessionStorage).setItem(WELCOME_KEY, value);
+      } catch (e) { /* sin almacenamiento */ }
+    }
+  };
+
   if (welcome && welcomeData && welcomeData.activa &&
-      storage.get(WELCOME_KEY) !== String(welcomeData.version) && !location.hash) {
+      welcomeMemory.get() !== String(welcomeData.version) && !location.hash) {
 
     // Llena título, opciones y buscador desde datos.js.
     byId('welcome-title').textContent = welcomeData.titulo;
@@ -699,7 +721,7 @@
     const closeWelcome = () => {
       welcome.classList.remove('is-visible');
       document.body.classList.remove('welcome-open');
-      storage.set(WELCOME_KEY, String(welcomeData.version));
+      welcomeMemory.set(String(welcomeData.version)); // [AJUSTE] según "mostrar"
       setTimeout(() => { welcome.hidden = true; }, 300); // Espera la animación de salida
     };
     const showWelcome = () => {
@@ -740,5 +762,126 @@
         showWelcome();
       }
     }, (welcomeData.retrasoSegundos || 0) * 1000);
+  }
+
+  /* =======================================================================
+     14. [NUEVO] FORMULARIO "¿QUIERES VENDER O CAMBIAR TU iPHONE?"
+     Dibuja las preguntas que están en datos.js → ventaIphone, guarda lo que
+     se elige y, al enviar, abre WhatsApp con las respuestas ordenadas.
+     Tipos de pregunta: 'opciones' (uno), 'varias' (varios), 'modelos' (menú),
+     'numero' y 'texto'.
+     ======================================================================= */
+  const sellForm = byId('sell-form');
+  const sellData = RIJCELL.ventaIphone;
+
+  if (sellForm && sellData) {
+    const answers = {};               // Respuestas elegidas: { id: 'valor' o ['a','b'] }
+    const fieldId = (q) => `sell-${q.id}`;
+
+    // --- Dibuja cada pregunta según su tipo ---
+    const chipsHtml = (q) => `
+      <div class="sell-chips" role="group" aria-labelledby="${fieldId(q)}-label" data-question="${escapeHtml(q.id)}">
+        ${q.opciones.map((o) => `<button class="chip" type="button" aria-pressed="false" data-value="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}
+      </div>`;
+
+    const questionHtml = (q) => {
+      const help = q.ayuda ? `<small class="sell-help">${escapeHtml(q.ayuda)}</small>` : '';
+      if (q.tipo === 'opciones' || q.tipo === 'varias') {
+        return `<div class="sell-question">
+            <span class="sell-label" id="${fieldId(q)}-label">${escapeHtml(q.etiqueta)}</span>
+            ${chipsHtml(q)}${help}
+          </div>`;
+      }
+      let input = '';
+      if (q.tipo === 'modelos') {
+        input = `<select id="${fieldId(q)}" data-question="${escapeHtml(q.id)}">
+            <option value="">Elige tu modelo</option>
+            ${sellData.modelos.map((m) => `<option>${escapeHtml(m)}</option>`).join('')}
+          </select>`;
+      } else if (q.tipo === 'numero') {
+        input = `<input id="${fieldId(q)}" data-question="${escapeHtml(q.id)}" type="number" inputmode="numeric" min="1" max="100" placeholder="Ej. 87">`;
+      } else {
+        input = `<input id="${fieldId(q)}" data-question="${escapeHtml(q.id)}" maxlength="40" autocomplete="name">`;
+      }
+      return `<label class="sell-question">
+          <span class="sell-label" id="${fieldId(q)}-label">${escapeHtml(q.etiqueta)}</span>
+          ${input}${help}
+        </label>`;
+    };
+
+    byId('sell-questions').innerHTML = sellData.preguntas.map(questionHtml).join('');
+
+    // --- Botones de opciones: se marcan y desmarcan ---
+    sellForm.addEventListener('click', (event) => {
+      const chip = event.target.closest('.sell-chips .chip');
+      if (!chip) return;
+      const group = chip.parentElement;
+      const q = sellData.preguntas.find((item) => item.id === group.dataset.question);
+      const chips = [...group.querySelectorAll('.chip')];
+      const setPressed = (el, on) => { el.classList.toggle('is-active', on); el.setAttribute('aria-pressed', String(on)); };
+
+      if (q.tipo === 'opciones') {
+        // Se elige solo uno
+        chips.forEach((el) => setPressed(el, el === chip));
+        answers[q.id] = chip.dataset.value;
+      } else {
+        // Se eligen varios; la opción "única" (ej. "Nada") quita las demás
+        const turnOn = chip.getAttribute('aria-pressed') !== 'true';
+        setPressed(chip, turnOn);
+        if (turnOn && q.unica) {
+          chips.forEach((el) => {
+            const isUnique = el.dataset.value === q.unica;
+            if (el !== chip && (chip.dataset.value === q.unica || isUnique)) setPressed(el, false);
+          });
+        }
+        answers[q.id] = chips.filter((el) => el.classList.contains('is-active')).map((el) => el.dataset.value);
+      }
+    });
+
+    // --- Menú, número y texto: se guardan al escribir ---
+    sellForm.addEventListener('input', (event) => {
+      const id = event.target.dataset.question;
+      if (id) answers[id] = event.target.value.trim();
+    });
+
+    // --- Enviar: revisa las obligatorias y abre WhatsApp ---
+    const sellError = byId('sell-error');
+    const sellDone = byId('sell-done');
+    const hasAnswer = (value) => Array.isArray(value) ? value.length > 0 : Boolean(value);
+
+    sellForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const missing = sellData.preguntas.filter((q) => q.obligatoria && !hasAnswer(answers[q.id]));
+      if (missing.length) {
+        sellError.textContent = `Te falta contestar: ${missing.map((q) => q.etiqueta.replace(/[¿?]/g, '')).join(', ')}.`;
+        const first = byId(`${fieldId(missing[0])}-label`);
+        if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      sellError.textContent = '';
+
+      // Mensaje: primera línea según lo que quiere hacer; luego cada respuesta.
+      const wants = answers.accion === 'Cambiarlo por otro' ? 'cambiar' : 'vender';
+      const lines = [`Hola Rijcell, quiero ${wants} mi iPhone:`];
+      sellData.preguntas.forEach((q) => {
+        if (q.id === 'accion') return;
+        const value = answers[q.id];
+        if (!hasAnswer(value)) return;
+        let text = Array.isArray(value) ? value.join(', ') : value;
+        if (q.tipo === 'numero') text = `${Math.min(100, Math.max(1, parseInt(text, 10) || 0))} %`;
+        lines.push(`• ${q.enMensaje}: ${text}`);
+      });
+      lines.push('¿Cuánto me ofrecen?');
+      const url = whatsappUrl(lines.join('\n'));
+
+      track('vender_iphone_enviado', { accion: wants, modelo: answers.modelo });
+
+      // Botón de respaldo por si el navegador no abre WhatsApp solo (igual que en Cotiza).
+      sellDone.innerHTML = `Tu mensaje está listo. <a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener">Abrir WhatsApp y enviar</a>`;
+      sellDone.classList.add('is-visible');
+
+      try { window.open(url, '_blank', 'noopener'); } catch (e) { /* se usa el botón de respaldo */ }
+    });
   }
 })();

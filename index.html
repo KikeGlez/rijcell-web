@@ -88,6 +88,7 @@
         <!-- [AJUSTE] Mismo orden que las secciones de la página -->
         <a href="#celulares">Celulares</a>
         <a href="#reparacion">Reparación</a>
+        <a href="#vender">Vender iPhone</a> <!-- [NUEVO] Pestaña de "Vende o cambia tu iPhone" -->
         <a href="catalogo.html">Catálogo</a> <!-- [NUEVO] página del catálogo -->
         <a href="#accesorios">Accesorios</a>
         <a href="#tiendas">Tiendas</a>
@@ -357,6 +358,59 @@
           </div>
           <img src="img/seminuevos.webp" width="1400" height="670" alt="iPhone seminuevos en morado, negro y dorado" loading="lazy">
         </div>
+      </div>
+    </section>
+
+
+    <!-- =================================================================
+         [NUEVO] VENDE O CAMBIA TU iPHONE · Formulario que llega a WhatsApp
+         Va justo después de Seminuevos (mismo fondo gris): primero "compra
+         un seminuevo" y enseguida "vende el tuyo".
+         Reutiliza el diseño de la sección "Cotiza gratis" (.quote y el form).
+         Las preguntas se dibujan desde js/datos.js → ventaIphone, y el
+         mensaje se arma en js/main.js, sección 14.
+         ================================================================= -->
+    <section class="band soft" id="vender">
+      <div class="wrap quote">
+        <!-- [AJUSTE] La columna de texto lleva las 2 imágenes del cliente.
+             En computadora van debajo del texto, junto al formulario.
+             En celular solo se muestra la primera imagen, para que el
+             formulario quede cerca. -->
+        <div class="sell-side">
+          <p class="eyebrow">Compramos tu iPhone</p>
+          <h2>¿Quieres vender o cambiar tu iPhone?</h2>
+          <p class="lead">Cuéntanos cómo está y te mandamos una oferta por WhatsApp. Compramos del iPhone X en adelante.</p>
+          <ul class="sell-points">
+            <li>Contesta unas preguntas rápidas, casi todo es de tocar.</li>
+            <li>Te respondemos por WhatsApp con una oferta.</li>
+            <li>La confirmamos al revisar tu equipo en tienda.</li>
+          </ul>
+
+          <!-- [NUEVO] Imágenes de la sección (arte del cliente, sin cambios).
+               srcset: el celular descarga la versión chica (800 px) y la
+               computadora la grande (1344 px). -->
+          <div class="sell-gallery">
+            <img src="img/vende-iphone-banner-1344.webp"
+                 srcset="img/vende-iphone-banner-800.webp 800w, img/vende-iphone-banner-1344.webp 1344w"
+                 sizes="(max-width: 820px) 92vw, 540px"
+                 width="1344" height="756" loading="lazy"
+                 alt="Vende tu iPhone hoy mismo: iPhone en negro, plata, azul y vino">
+            <img class="sell-gallery-extra" src="img/vende-iphone-mostrador-1344.webp"
+                 srcset="img/vende-iphone-mostrador-800.webp 800w, img/vende-iphone-mostrador-1344.webp 1344w"
+                 sizes="540px"
+                 width="1344" height="756" loading="lazy"
+                 alt="Cuatro iPhone sobre el mostrador de Rijcell junto a la terminal de pago">
+          </div>
+        </div>
+
+        <form id="sell-form" novalidate>
+          <!-- Las preguntas se agregan aquí desde datos.js -->
+          <div class="sell-questions" id="sell-questions"></div>
+          <p class="form-error" id="sell-error" role="alert"></p>
+          <button class="btn" type="submit" data-ev="whatsapp_vender_iphone">¿Cuánto me ofrecen?</button>
+          <p class="mute small">Al enviar se abre WhatsApp con tus respuestas. Ahí te pediremos fotos del equipo.</p>
+          <div class="form-done" id="sell-done" role="status"></div>
+        </form>
       </div>
     </section>
 

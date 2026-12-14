@@ -4,6 +4,7 @@
    Aquí está todo el texto que cambia con frecuencia: servicios, accesorios,
    tiendas, preguntas frecuentes y las ventanas de los botones "+".
    [NUEVO] También el aviso de bienvenida y el filtro de palabras del buscador.
+   [NUEVO] Y las preguntas del formulario "¿Quieres vender o cambiar tu iPhone?".
    Para editar, cambia solo el texto entre comillas. No borres las comas
    ni los corchetes.
    ========================================================================= */
@@ -193,6 +194,11 @@ const RIJCELL = {
   bienvenida: {
     activa: true,
     retrasoSegundos: 2,
+    // [NUEVO] Cada cuándo aparece:
+    //   'visita'  = una vez cada que alguien abre el sitio (recomendado)
+    //   'siempre' = cada vez que se carga la página principal
+    //   'una-vez' = solo la primera vez; si la cierran, no vuelve a salir
+    mostrar: 'visita',
     version: 1,
     titulo: '¿Qué estás buscando?',
     opciones: [
@@ -219,6 +225,13 @@ const RIJCELL = {
         detalle: 'Fundas, micas y más',
         enlace: 'catalogo.html',
         icono: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z'
+      },
+      // [NUEVO] Lleva al formulario para vender o cambiar el iPhone
+      {
+        texto: 'Vender mi iPhone',
+        detalle: 'Te hacemos una oferta',
+        enlace: '#vender',
+        icono: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'
       }
     ],
     // Buscador de la tarjeta: lleva al catálogo con lo que se escribió.
@@ -251,6 +264,88 @@ const RIJCELL = {
       'fuck', 'shit', 'bitch', 'dick', 'pussy', 'cock', 'asshole', 'whore', 'slut',
       // Drogas y mal uso
       'droga', 'mota', 'marihuana', 'cocaina', 'perico', 'pistola'
+    ]
+  },
+
+
+  /* ----- [NUEVO] Formulario "¿Quieres vender o cambiar tu iPhone?" -----
+     Las preguntas se dibujan solas en la página principal (sección #vender)
+     y las respuestas llegan ordenadas al WhatsApp de la tienda.
+
+     modelos: lista del menú "Modelo". Para agregar uno nuevo (ej. iPhone 19),
+              escríbelo al final.
+     preguntas: cada bloque { ... } es una pregunta. Sus partes:
+       id:          nombre interno, sin espacios ni acentos
+       etiqueta:    lo que se lee en la página
+       enMensaje:   cómo aparece en el mensaje de WhatsApp
+       tipo:        'opciones' = botones, se elige uno
+                    'varias'   = botones, se pueden elegir varios
+                    'modelos'  = menú con la lista de modelos de arriba
+                    'numero'   = número (ej. % de batería)
+                    'texto'    = texto libre
+       opciones:    botones para elegir (en 'opciones' y 'varias')
+       unica:       en 'varias', la opción que quita las demás (ej. 'Nada')
+       ayuda:       texto pequeño debajo de la pregunta (opcional)
+       obligatoria: true = no se puede enviar sin contestarla
+     Para agregar, quitar o reordenar preguntas, mueve los bloques. */
+  ventaIphone: {
+    modelos: [
+      'iPhone X', 'iPhone XR', 'iPhone XS', 'iPhone XS Max',
+      'iPhone 11', 'iPhone 11 Pro', 'iPhone 11 Pro Max', 'iPhone SE (2.ª generación)',
+      'iPhone 12 mini', 'iPhone 12', 'iPhone 12 Pro', 'iPhone 12 Pro Max',
+      'iPhone 13 mini', 'iPhone 13', 'iPhone 13 Pro', 'iPhone 13 Pro Max', 'iPhone SE (3.ª generación)',
+      'iPhone 14', 'iPhone 14 Plus', 'iPhone 14 Pro', 'iPhone 14 Pro Max',
+      'iPhone 15', 'iPhone 15 Plus', 'iPhone 15 Pro', 'iPhone 15 Pro Max',
+      'iPhone 16', 'iPhone 16 Plus', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 16e',
+      'iPhone 17', 'iPhone Air', 'iPhone 17 Pro', 'iPhone 17 Pro Max',
+      'iPhone 18 Pro', 'iPhone 18 Pro Max'
+    ],
+    preguntas: [
+      {
+        id: 'accion', etiqueta: '¿Qué quieres hacer?', enMensaje: 'Quiero',
+        tipo: 'opciones', opciones: ['Venderlo', 'Cambiarlo por otro'], obligatoria: true
+      },
+      {
+        id: 'modelo', etiqueta: 'Modelo', enMensaje: 'Modelo',
+        tipo: 'modelos', obligatoria: true
+      },
+      {
+        id: 'capacidad', etiqueta: 'Capacidad', enMensaje: 'Capacidad',
+        tipo: 'opciones', opciones: ['64 GB', '128 GB', '256 GB', '512 GB', '1 TB'], obligatoria: true
+      },
+      {
+        id: 'bateria', etiqueta: 'Estado de la batería (%)', enMensaje: 'Batería',
+        tipo: 'numero', ayuda: 'Lo ves en Ajustes › Batería › Estado de la batería.'
+      },
+      {
+        id: 'liberado', etiqueta: '¿Está liberado de fábrica?', enMensaje: 'Liberado de fábrica',
+        tipo: 'opciones', opciones: ['Sí', 'No', 'No sé'], obligatoria: true
+      },
+      {
+        id: 'icloud', etiqueta: '¿Puedes cerrar tu cuenta de iCloud?', enMensaje: 'iCloud',
+        tipo: 'opciones', opciones: ['Sí, la puedo cerrar', 'No'], obligatoria: true,
+        ayuda: 'Para comprar un iPhone necesitamos que no tenga tu cuenta.'
+      },
+      {
+        id: 'estado', etiqueta: '¿Cómo está la pantalla y el cuerpo?', enMensaje: 'Estado',
+        tipo: 'opciones', opciones: ['Como nuevo', 'Detalles leves', 'Golpes o estrellado'], obligatoria: true
+      },
+      {
+        id: 'cambios', etiqueta: '¿Le han cambiado alguna pieza?', enMensaje: 'Piezas cambiadas',
+        tipo: 'varias', opciones: ['Pila', 'Pantalla', 'Centro de carga', 'Cámara', 'Nada'], unica: 'Nada'
+      },
+      {
+        id: 'faceid', etiqueta: '¿Funciona Face ID o Touch ID?', enMensaje: 'Face ID / Touch ID',
+        tipo: 'opciones', opciones: ['Sí', 'No']
+      },
+      {
+        id: 'caja', etiqueta: '¿Tienes la caja?', enMensaje: 'Caja',
+        tipo: 'opciones', opciones: ['Sí', 'No']
+      },
+      {
+        id: 'nombre', etiqueta: 'Tu nombre (opcional)', enMensaje: 'Nombre',
+        tipo: 'texto'
+      }
     ]
   }
 };
